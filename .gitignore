@@ -11,3 +11,9 @@ wheels/
 
 # Environment variables
 .env
+
+# logs
+logs/
+
+# ruff
+.ruff_cache/
