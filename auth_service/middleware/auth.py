@@ -2,6 +2,7 @@ from django.utils.deprecation import MiddlewareMixin
 from django.contrib.auth.models import AnonymousUser
 from auth_core.models import Session
 from typing import Optional
+from django.conf import settings
 
 
 class AuthMiddleware(MiddlewareMixin):
@@ -9,6 +10,9 @@ class AuthMiddleware(MiddlewareMixin):
     Кастомная аутентификация на основе пользовательских сессий.
     Определяет request.user по session token из Cookie или Authorization Bearer.
     """
+
+    COOKIE_NAME = getattr(settings, "AUTH_SESSION_COOKIE", "sessionid")
+    AUTH_HEADER = "HTTP_AUTHORIZATION"
 
     def _get_token(self, request) -> Optional[str]:
         """
@@ -18,14 +22,14 @@ class AuthMiddleware(MiddlewareMixin):
         Возвращает None, если не найден.
         """
         # Проверяем Authorization header
-        auth_header = request.headers.get("Authorization")
-        if auth_header:
-            prefix, token = auth_header.split()
-            if prefix.lower() == "bearer":
+        auth_header = request.META.get(self.AUTH_HEADER, "")
+        if auth_header.startswith("Bearer "):
+            token = auth_header[7:].strip()
+            if token:
                 return token
 
         # Проверяем Cookie
-        token = request.COOKIES.get("sessionid")
+        token = request.COOKIES.get(self.COOKIE_NAME)
         if token:
             return token
 
