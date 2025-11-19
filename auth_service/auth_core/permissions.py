@@ -1,5 +1,8 @@
 from rest_framework.permissions import BasePermission
 from rest_framework.exceptions import NotAuthenticated
+from rest_framework.permissions import BasePermission
+from rest_framework.exceptions import PermissionDenied
+from auth_core.services.permission_checker import PermissionChecker
 
 
 class IsAuthenticatedCustom(BasePermission):
@@ -14,3 +17,54 @@ class IsAuthenticatedCustom(BasePermission):
 
         return True
     
+
+class HasAccessPermission(BasePermission):
+    """
+    Универсальная проверка прав доступа.
+    Использование:
+        permission_classes = [IsAuthenticatedCustom, HasAccessPermission("users", "read")]
+    """
+
+    def __init__(self, element_code: str, action: str, owner_field: str = None):
+        self.element_code = element_code
+        self.action = action
+        self.owner_field = owner_field
+
+    def has_object_permission(self, request, view, obj) -> bool:
+        """
+        Проверка прав на конкретный объект (update/delete/read).
+        Например, разрешить update только если obj.user_id == request.user.id.
+        """
+
+        is_owner = False
+        if self.owner_field:
+            owner_value = getattr(obj, self.owner_field, None)
+            is_owner = (owner_value == request.user)
+
+        allowed = PermissionChecker.check_access(
+            request.user,
+            self.element_code,
+            self.action,
+            is_owner=is_owner,
+        )
+
+        if not allowed:
+            raise PermissionDenied("У вас нет прав на выполнение этой операции.")
+
+        return True
+
+    def has_permission(self, request, view):
+        """
+        Для методов без объекта (например, GET list или POST create)
+        """
+        allowed = PermissionChecker.check_access(
+            request.user,
+            self.element_code,
+            self.action,
+            is_owner=False,
+        )
+
+        if not allowed:
+            raise PermissionDenied("У вас нет прав на доступ к этому ресурсу.")
+
+        return True
