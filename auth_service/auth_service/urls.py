@@ -15,9 +15,12 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
-from django.contrib import admin
-from django.urls import path
+# from django.contrib import admin
+from django.urls import path, include
+from auth_service.views.livecheck import LiveCheckView
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    # path("admin/", admin.site.urls),
+    path("api/v1/", include("auth_core.urls")),
+    path("api/v1/live/", LiveCheckView.as_view(), name="livecheck"),
 ]
