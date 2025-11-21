@@ -10,6 +10,10 @@ import bcrypt
 import secrets
 import hashlib
 from typing import Tuple
+import logging
+
+
+logger = logging.getLogger("auth_core")
 
 
 class Role(models.Model):
@@ -198,10 +202,14 @@ class SessionManager(models.Manager):
         session = self.model(
             user=user,
             token_hash=token_hash,
-            expires_at=timezone.now() + timezone.timedelta(days=settings.ACTIVE_DAYS),
+            expires_at=timezone.now()
+            + timezone.timedelta(days=int(settings.ACTIVE_DAYS)),
         )
         session.save()
 
+        logger.info(
+            f"Session created user email={session.user.email} expires_at={session.expires_at}"
+        )
         return raw_token, session
 
     def validate_token(self, token: str):
@@ -263,3 +271,21 @@ class Session(models.Model):
         """Продление сессии"""
         self.expires_at = timezone.now() + timezone.timedelta(days=days)
         self.save(update_fields=["expires_at"])
+
+
+class Product(models.Model):
+    name = models.CharField(max_length=200)
+    owner = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="products"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "products"
+
+    def __str__(self):
+        return f"{self.name} (id={self.id})"
+    
