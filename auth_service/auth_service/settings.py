@@ -61,8 +61,10 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
-    "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "middleware.csrf.DisableCSRFMiddleware",  # отключить csrf проверку для API
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "middleware.auth.AuthMiddleware",  # Кастомный middleware для аутентификации
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -154,7 +156,7 @@ LOGGING = {
     "disable_existing_loggers": False,
     "formatters": {
         "verbose": {
-            "format": "{levelname} {asctime} {module} {message}",
+            "format": "{levelname} {asctime} {module}:{lineno} — {message}",
             "style": "{",
         },
         "simple": {
@@ -171,35 +173,22 @@ LOGGING = {
         "file": {
             "class": "logging.handlers.RotatingFileHandler",
             "filename": BASE_DIR / "logs" / "auth.log",
-            "maxBytes": 1024 * 1024 * 5,  # 5 MB
-            "backupCount": 5,
-            "formatter": "verbose",
-            "level": "INFO",
-        },
-        "tests": {
-            "class": "logging.handlers.RotatingFileHandler",
-            "filename": BASE_DIR / "logs" / "tests.log",
-            "maxBytes": 1024 * 1024 * 1,  # 1 MB
+            "maxBytes": 1024 * 1024 * 5,
             "backupCount": 5,
             "formatter": "verbose",
             "level": "INFO",
         },
     },
     "loggers": {
-        "nutrition": {
+        "auth_core": {
             "handlers": ["console", "file"],
-            "level": "DEBUG" if DEBUG else "WARNING",
+            "level": "DEBUG" if DEBUG else "INFO",
             "propagate": False,
         },
         "django": {
-            "handlers": ["console", "file"],
+            "handlers": ["console"],
             "level": "WARNING",
-            "propagate": False,
-        },
-        "tests": {
-            "handlers": ["tests", "console"],
-            "level": "INFO",
-            "propagate": False,
+            "propagate": True,
         },
     },
 }
@@ -218,3 +207,8 @@ PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.BCryptSHA256PasswordHasher",
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
 ]
+
+
+# Admin
+ADMIN_EMAIL = get_env_variable("ADMIN_EMAIL")
+ADMIN_PASSWORD = get_env_variable("ADMIN_PASSWORD")
