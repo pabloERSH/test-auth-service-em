@@ -1,60 +1,71 @@
 from rest_framework import serializers
-from django.contrib.auth import authenticate
-from .models import User, Role, BusinessElement, AccessRule, Session
+from .models import User, Role, BusinessElement, AccessRule
+from .models import Product
+import logging
+
+
+logger = logging.getLogger("auth_core")
 
 
 class UserRegistrationSerializer(serializers.Serializer):
+    email = serializers.EmailField(label="Email", required=True)
     password = serializers.CharField(
-        write_only=True, 
-        min_length=6,
-        style={'input_type': 'password'},
-        label='Пароль'
+        write_only=True, min_length=6, style={"input_type": "password"}, label="Пароль"
     )
     password_confirm = serializers.CharField(
-        write_only=True, 
+        write_only=True,
         min_length=6,
-        style={'input_type': 'password'},
-        label='Подтверждение пароля'
+        style={"input_type": "password"},
+        label="Подтверждение пароля",
     )
-    
+    first_name = serializers.CharField(label="Имя", required=True)
+    last_name = serializers.CharField(label="Фамилия", required=True)
+    patronymic = serializers.CharField(
+        label="Отчество", required=False, allow_blank=True
+    )
+
     class Meta:
         model = User
         fields = [
-            'email', 'first_name', 'last_name', 'patronymic',
-            'password', 'password_confirm'
+            "email",
+            "first_name",
+            "last_name",
+            "patronymic",
+            "password",
+            "password_confirm",
         ]
         extra_kwargs = {
-            'email': {'label': 'Email'},
-            'first_name': {'label': 'Имя'},
-            'last_name': {'label': 'Фамилия'},
-            'patronymic': {'label': 'Отчество'},
+            "email": {"label": "Email"},
+            "first_name": {"label": "Имя"},
+            "last_name": {"label": "Фамилия"},
+            "patronymic": {"label": "Отчество"},
         }
-    
+
     def validate(self, attrs):
-        if attrs['password'] != attrs['password_confirm']:
-            raise serializers.ValidationError({
-                "password_confirm": "Пароли не совпадают."
-            })
-        
-        if User.objects.filter(email=attrs['email']).exists():
-            raise serializers.ValidationError({
-                "email": "Пользователь с таким email уже существует."
-            })
-        
+        if attrs["password"] != attrs["password_confirm"]:
+            raise serializers.ValidationError(
+                {"password_confirm": "Пароли не совпадают."}
+            )
+
+        if User.objects.filter(email=attrs["email"]).exists():
+            raise serializers.ValidationError(
+                {"email": "Пользователь с таким email уже существует."}
+            )
+
         return attrs
-    
+
     def create(self, validated_data):
-        validated_data.pop('password_confirm')
+        validated_data.pop("password_confirm")
 
         user = User.objects.create_user(**validated_data)
 
         try:
-            user_role = Role.objects.get(name='user')
+            user_role = Role.objects.get(name="user")
             user.role = user_role
             user.save()
         except Role.DoesNotExist:
             pass
-        
+
         return user
 
 
@@ -68,14 +79,16 @@ class LoginSerializer(serializers.Serializer):
 
         user = User.objects.filter(email=email, is_active=True).first()
         if not user:
+            logger.warning(f"Login failed: user not found email={email}")
             raise serializers.ValidationError("Неверный email или пароль.")
 
         if not user.check_password(password):
+            logger.warning(f"Login failed: wrong password email={email}")
             raise serializers.ValidationError("Неверный email или пароль.")
 
         attrs["user"] = user
         return attrs
-    
+
 
 class UserSerializer(serializers.ModelSerializer):
     role = serializers.StringRelatedField()
@@ -105,7 +118,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         if User.objects.exclude(id=user.id).filter(email=email).exists():
             raise serializers.ValidationError("Этот email уже используется.")
         return email
-    
+
 
 class SoftDeleteSerializer(serializers.Serializer):
     confirm = serializers.BooleanField()
@@ -130,7 +143,9 @@ class BusinessElementSerializer(serializers.ModelSerializer):
 
 class AccessRuleSerializer(serializers.ModelSerializer):
     role = serializers.SlugRelatedField(slug_field="name", queryset=Role.objects.all())
-    element = serializers.SlugRelatedField(slug_field="code", queryset=BusinessElement.objects.all())
+    element = serializers.SlugRelatedField(
+        slug_field="code", queryset=BusinessElement.objects.all()
+    )
 
     class Meta:
         model = AccessRule
@@ -146,3 +161,10 @@ class AccessRuleSerializer(serializers.ModelSerializer):
             "delete_permission",
             "delete_all_permission",
         ]
+
+
+class ProductSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Product
+        fields = ["id", "name", "owner", "created_at"]
+        read_only_fields = ["id", "owner", "created_at"]
