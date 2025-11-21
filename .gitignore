@@ -17,3 +17,7 @@ logs/
 
 # ruff
 .ruff_cache/
+
+# IDE 
+.vscode/
+.idea/
