@@ -3,6 +3,10 @@ from django.contrib.auth.models import AnonymousUser
 from auth_core.models import Session
 from typing import Optional
 from django.conf import settings
+import logging
+
+
+logger = logging.getLogger("auth_core")
 
 
 class AuthMiddleware(MiddlewareMixin):
@@ -34,18 +38,21 @@ class AuthMiddleware(MiddlewareMixin):
             return token
 
         return None
-    
+
     def process_request(self, request) -> None:
         request.user = AnonymousUser()
         token = self._get_token(request)
 
         if not token:
-            return 
+            logger.debug(f"No token provided for path={request.path}")
+            return
 
         session = Session.objects.validate_token(token)
 
         if session is None:
-            return 
+            logger.warning("Invalid or expired token received")
+            return
 
+        logger.debug(f"User authenticated: {session.user.email}")
         request.user = session.user
         request.session_instance = session
