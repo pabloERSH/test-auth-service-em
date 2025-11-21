@@ -3,13 +3,15 @@ from auth_core.models import BusinessElement, AccessRule
 
 class PermissionChecker:
     @staticmethod
-    def check_access(user, element_code: str, action: str, is_owner: bool = False) -> bool:
+    def check_access(
+        user, element_code: str, action: str, is_owner: bool = False
+    ) -> bool:
         """
         Возвращает True/False для конкретного действия пользователя.
         """
         if user.is_superuser:
-            return True 
-        
+            return True
+
         if not user.role:
             return False
 
@@ -23,4 +25,3 @@ class PermissionChecker:
             return False
 
         return rule.has_permission(action, is_owner=is_owner)
-    
