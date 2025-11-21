@@ -8,8 +8,4 @@ class LiveCheckView(APIView):
     permission_classes = []
 
     def get(self, request):
-        return Response(
-            {"status": "alive"},
-            status=status.HTTP_200_OK
-        )
-    
+        return Response({"status": "alive"}, status=status.HTTP_200_OK)

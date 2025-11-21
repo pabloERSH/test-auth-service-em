@@ -275,11 +275,7 @@ class Session(models.Model):
 
 class Product(models.Model):
     name = models.CharField(max_length=200)
-    owner = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name="products"
-    )
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name="products")
 
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -288,4 +284,3 @@ class Product(models.Model):
 
     def __str__(self):
         return f"{self.name} (id={self.id})"
-    
