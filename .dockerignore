@@ -1,0 +1,33 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# logs
+logs/
+
+# ruff
+.ruff_cache/
+
+# tests
+tests/
+
+# other
+README.md
+uv.lock
+pyproject.toml
+.python-version
+
+# git
+.git
+.gitignore
+
+# IDE
+.vscode/
+.idea/
